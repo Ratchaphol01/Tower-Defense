@@ -22,34 +22,66 @@ import utils.AssetLoader;
 import utils.SoundManager;
 import utils.SoundManager.Effect;
 
+/**
+ * Shows navigation, gameplay instructions and audio settings before a session begins. It extends
+ * {@link StackPane} to layer the menu and its popup over a background. It delegates game startup
+ * and exit through callbacks and shares its volume controls with the pause menu.
+ */
 public final class MainMenu extends StackPane {
+    /** Relative directory for main menu artwork. */
     private static final String MENU_ASSETS = "ui/main_menu/";
+    /** Relative directory for menu button states. */
     private static final String BUTTON_ASSETS = MENU_ASSETS + "buttons/";
+    /** Relative directory for popup artwork. */
     private static final String POPUP_ASSETS = "ui/popups/";
+    /** Relative directory for control icons. */
     private static final String ICON_ASSETS = "ui/icons/";
+    /** Base appearance shared by menu buttons. */
     private static final String BUTTON_STYLE =
             "-fx-background-color: transparent; -fx-border-width: 0; -fx-padding: 0; -fx-opacity: 1;";
+    /** Border added when keyboard focus is visible. */
     private static final String FOCUS_STYLE =
             "-fx-border-color: #fff0ca; -fx-border-width: 2; -fx-border-insets: -4;";
+    /** Appearance of the volume slider thumb. */
     private static final String THUMB_STYLE =
             "-fx-background-color: #35281b, #dca343, #ffd77d; -fx-background-insets: 0, 2, 4;"
                     + "-fx-background-radius: 0; -fx-padding: 11 8;";
+    /** Fixed menu button width in JavaFX units. */
     private static final double BUTTON_WIDTH = 248;
+    /** Fixed menu button height in JavaFX units. */
     private static final double BUTTON_HEIGHT = 71;
+    /** Display width of the slider artwork. */
     private static final double SLIDER_WIDTH = 300;
+    /** Text color used by menu labels and buttons. */
     private static final Color CREAM = Color.web("#fff0ca");
+    /** Family name of the bundled pixel font. */
     private static final String PIXEL_FONT = Font.loadFont(
             MainMenu.class.getResource("/assets/fonts/PressStart2P-Regular.ttf").toExternalForm(), 16).getFamily();
 
+    /** Shared audio settings and playback manager. */
     private final SoundManager sound;
+    /** Menu artwork cropped to fit the view. */
     private final ImageView background = AssetLoader.imageView(MENU_ASSETS + "background.png", 0, 0);
+    /** Menu button artwork for the default state. */
     private final Image normal = AssetLoader.loadImage(BUTTON_ASSETS + "button_normal.png");
+    /** Menu button artwork while pointed at. */
     private final Image hover = AssetLoader.loadImage(BUTTON_ASSETS + "button_hover.png");
+    /** Menu button artwork while armed. */
     private final Image pressed = AssetLoader.loadImage(BUTTON_ASSETS + "button_pressed.png");
+    /** Menu button artwork when interaction is disabled. */
     private final Image disabled = AssetLoader.loadImage(BUTTON_ASSETS + "button_disabled.png");
+    /** Main navigation content disabled while a popup is open. */
     private final VBox menu;
+    /** Popup layer above the navigation controls. */
     private final StackPane overlay = new StackPane();
 
+    /**
+     * Builds the main menu, wiring the buttons to navigation callbacks or local popups.
+     *
+     * @param startNewGame action invoked by New Game
+     * @param exit action invoked by Exit
+     * @param sound shared manager for button sounds and audio settings
+     */
     public MainMenu(Runnable startNewGame, Runnable exit, SoundManager sound) {
         this.sound = sound;
         background.setManaged(false);
@@ -83,6 +115,10 @@ public final class MainMenu extends StackPane {
         getChildren().addAll(background, menu, overlay);
     }
 
+    /**
+     * Lays out the menu normally and crops the background around its center to fill the available
+     * space without stretching.
+     */
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
@@ -103,6 +139,12 @@ public final class MainMenu extends StackPane {
         background.setFitHeight(height);
     }
 
+    /**
+     * Configures a fixed-size menu button and listens for state changes to refresh its artwork.
+     *
+     * @param text button caption
+     * @return the styled menu button
+     */
     private Button createMenuButton(String text) {
         ImageView texture = AssetLoader.imageView(BUTTON_ASSETS + "button_normal.png", BUTTON_WIDTH, BUTTON_HEIGHT);
         Button button = createButton(text, texture);
@@ -117,6 +159,13 @@ public final class MainMenu extends StackPane {
         return button;
     }
 
+    /**
+     * Creates a centered control with an input-transparent graphic and visible keyboard focus.
+     *
+     * @param text button text
+     * @param image artwork shown with the text
+     * @return the base button used by the menu and its popups
+     */
     private Button createButton(String text, ImageView image) {
         image.setMouseTransparent(true);
         Button button = new Button(text, image);
@@ -129,6 +178,12 @@ public final class MainMenu extends StackPane {
         return button;
     }
 
+    /**
+     * Connects a button action so it plays the click sound before running the callback.
+     *
+     * @param button control to wire
+     * @param action operation to run on activation
+     */
     private void setButtonAction(Button button, Runnable action) {
         button.setOnAction(event -> {
             sound.playEffect(Effect.CLICK);
@@ -136,6 +191,12 @@ public final class MainMenu extends StackPane {
         });
     }
 
+    /**
+     * Applies disabled, pressed, hovered or normal artwork in that order of priority.
+     *
+     * @param button control whose state is inspected
+     * @param texture view whose image is updated
+     */
     private void updateButtonTexture(Button button, ImageView texture) {
         if (button.isDisabled()) {
             texture.setImage(disabled);
@@ -148,6 +209,11 @@ public final class MainMenu extends StackPane {
         }
     }
 
+    /**
+     * Opens the instructions popup with placement, upgrade, wave and outcome rules.
+     *
+     * @param opener button that receives focus on dismissal
+     */
     private void showInstructions(Button opener) {
         VBox instructions = new VBox(12,
                 instruction("Choose a hero in the Hero Shop, then click an empty platform to deploy them."),
@@ -159,6 +225,12 @@ public final class MainMenu extends StackPane {
         showPopup("How to Play", "how_to_play_banner.png", instructions, 682, opener);
     }
 
+    /**
+     * Creates one wrapped instruction line at the popup's text size.
+     *
+     * @param text instruction to display
+     * @return label ready to add to the instructions
+     */
     private Label instruction(String text) {
         Label label = pixelLabel(text, 13);
         label.setWrapText(true);
@@ -167,10 +239,22 @@ public final class MainMenu extends StackPane {
         return label;
     }
 
+    /**
+     * Opens a popup with controls linked to the shared audio manager.
+     *
+     * @param opener button that receives focus on dismissal
+     */
     private void showSettings(Button opener) {
         showPopup("Settings", "settings_banner.png", createSettingsControls(sound), 554, opener);
     }
 
+    /**
+     * Builds music and effect sliders initialized from the audio manager. Slider changes apply
+     * immediately in both menu and pause settings.
+     *
+     * @param sound manager that supplies and receives the volume values
+     * @return the settings control group
+     */
     static VBox createSettingsControls(SoundManager sound) {
         Slider music = createVolumeSlider("Music Volume", sound.getMusicVolume());
         music.valueProperty().addListener((observable, before, volume) -> sound.setMusicVolume(volume.doubleValue()));
@@ -184,6 +268,14 @@ public final class MainMenu extends StackPane {
         return controls;
     }
 
+    /**
+     * Configures a standard slider over the range zero to one with a styled thumb and an accessible
+     * name.
+     *
+     * @param name accessible control name
+     * @param volume initial slider value
+     * @return slider ready for its volume row
+     */
     private static Slider createVolumeSlider(String name, double volume) {
         Slider slider = new Slider(0, 1, volume);
         slider.setBlockIncrement(0.05);
@@ -200,6 +292,14 @@ public final class MainMenu extends StackPane {
         return slider;
     }
 
+    /**
+     * Combines a label, icon and artwork track with the slider.
+     *
+     * @param heading visible label text
+     * @param icon icon image filename
+     * @param slider control associated with the label
+     * @return the complete volume row
+     */
     private static HBox volumeControl(String heading, String icon, Slider slider) {
         Label label = pixelLabel(heading, 13);
         label.setLabelFor(slider);
@@ -212,6 +312,13 @@ public final class MainMenu extends StackPane {
         return row;
     }
 
+    /**
+     * Creates cream-colored text using the game's pixel font.
+     *
+     * @param text label content
+     * @param size font size
+     * @return styled label
+     */
     private static Label pixelLabel(String text, double size) {
         Label label = new Label(text);
         label.setFont(Font.font(PIXEL_FONT, size));
@@ -219,6 +326,16 @@ public final class MainMenu extends StackPane {
         return label;
     }
 
+    /**
+     * Displays a popup above the disabled menu, focuses its close button and wires Escape to
+     * dismiss it.
+     *
+     * @param heading popup title used for accessibility
+     * @param banner banner artwork filename
+     * @param content popup body controls or instructions
+     * @param width panel artwork width
+     * @param opener button that receives focus when the popup closes
+     */
     private void showPopup(String heading, String banner, VBox content, double width, Button opener) {
         ImageView panelImage = AssetLoader.imageView(POPUP_ASSETS + "pause_panel.png", width, 0);
         panelImage.setMouseTransparent(true);
@@ -250,6 +367,11 @@ public final class MainMenu extends StackPane {
         close.requestFocus();
     }
 
+    /**
+     * Hides and clears the popup, re-enables the menu and returns focus.
+     *
+     * @param opener menu button originally used to open the popup
+     */
     private void closePopup(Button opener) {
         overlay.setVisible(false);
         overlay.getChildren().clear();

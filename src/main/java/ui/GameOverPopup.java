@@ -11,11 +11,30 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import utils.AssetLoader;
 
+/**
+ * Builds the victory or defeat panel shown by {@link GameScreen}. It extends {@link StackPane} to
+ * layer artwork behind session statistics and navigation buttons. Its banner and panel helpers are
+ * also used for the pause menu.
+ */
 final class GameOverPopup extends StackPane {
+    /** Relative directory of panel and banner artwork. */
     private static final String POPUP_ASSETS = "ui/popups/";
+    /** Text color used on the victory panel. */
     private static final Color VICTORY_TEXT = Color.web("#352619");
+    /** Text color used on the defeat panel and banner labels. */
     private static final Color DEFEAT_TEXT = Color.web("#FFF0CA");
 
+    /**
+     * Builds the result banner, applicable statistics and supplied buttons. Remaining base HP is
+     * shown on victory.
+     *
+     * @param victory whether to use the victory artwork and statistics
+     * @param wave last wave started
+     * @param baseHp remaining health of the base
+     * @param gold remaining gold balance
+     * @param replay button for starting another game
+     * @param menu button for returning to the main menu
+     */
     GameOverPopup(boolean victory, int wave, int baseHp, int gold, Button replay, Button menu) {
         String result = victory ? "victory" : "defeat";
         Color textColor = victory ? VICTORY_TEXT : DEFEAT_TEXT;
@@ -34,6 +53,14 @@ final class GameOverPopup extends StackPane {
         setPanel(this, result + "_panel.png", 560, body);
     }
 
+    /**
+     * Creates an artwork banner with a text label for the title.
+     *
+     * @param title label text identifying the banner
+     * @param filename banner image filename
+     * @param width display width in JavaFX units
+     * @return graphic-only label containing the banner artwork
+     */
     static Label banner(String title, String filename, double width) {
         Label banner = GameScreen.pixelLabel(title, 20, DEFEAT_TEXT);
         banner.setGraphic(AssetLoader.imageView(POPUP_ASSETS + filename, width, 0));
@@ -41,6 +68,14 @@ final class GameOverPopup extends StackPane {
         return banner;
     }
 
+    /**
+     * Replaces the panel contents with an input-transparent background and centered body.
+     *
+     * @param panel container to populate
+     * @param filename panel background image filename
+     * @param width background display width
+     * @param body content placed over the background
+     */
     static void setPanel(StackPane panel, String filename, double width, VBox body) {
         ImageView artwork = AssetLoader.imageView(POPUP_ASSETS + filename, width, 0);
         artwork.setMouseTransparent(true);
@@ -49,6 +84,14 @@ final class GameOverPopup extends StackPane {
         panel.getChildren().setAll(artwork, body);
     }
 
+    /**
+     * Presents a result statistic as a centered label and value.
+     *
+     * @param caption statistic name
+     * @param value integer value to display
+     * @param color text color
+     * @return row for the statistic
+     */
     private HBox stat(String caption, int value, Color color) {
         HBox row = new HBox(15, GameScreen.pixelLabel(caption, 12, color),
                 GameScreen.pixelLabel(Integer.toString(value), 15, color));

@@ -50,57 +50,107 @@ import utils.AssetLoader;
 import utils.SoundManager;
 import utils.SoundManager.Effect;
 
+/**
+ * Displays a session's battlefield, status display and hero shop. It extends {@link HBox} for the
+ * main layout and exposes a separate root that layers modal panels over it. It delegates placement,
+ * upgrades and round state to {@link GameController}. Sprite animation and projectiles respond to
+ * the controller's frame updates on the JavaFX Application Thread.
+ */
 public final class GameScreen extends HBox {
+    /** Relative image directory for the gameplay controls and panels. */
     private static final String GAMEPLAY = "ui/gameplay/";
+    /** Relative image directory for UI icons. */
     private static final String ICONS = "ui/icons/";
+    /** Relative image directory for shared button artwork. */
     private static final String BUTTONS = "ui/main_menu/buttons/";
+    /** Controls whether route points and platform outlines are drawn. */
     private static final boolean SHOW_MAP_DEBUG = false;
+    /** Spacing shared by the main game layout. */
     private static final double LAYOUT_GAP = 6;
+    /** Artwork width used to scale status display controls. */
     private static final double HUD_REFERENCE_WIDTH = 790;
+    /** Lower bound for the width of the shop sidebar. */
     private static final double MIN_SIDEBAR_WIDTH = 286;
+    /** Fixed shop card width. */
     private static final double CARD_WIDTH = 216;
+    /** Fixed shop card height. */
     private static final double CARD_HEIGHT = 64;
 
     // Battlefield sprite heights are multiples of a placement platform's height.
+    /** Hero sprite height relative to the platform height. */
     private static final double HERO_HEIGHT_RATIO = 1.30;
+    /** Normal robot sprite height relative to the platform height. */
     private static final double NORMAL_ENEMY_HEIGHT_RATIO = 1.00;
+    /** Tank sprite height relative to the platform height. */
     private static final double TANK_ENEMY_HEIGHT_RATIO = 1.20;
+    /** Boss sprite height relative to the platform height. */
     private static final double BOSS_ENEMY_HEIGHT_RATIO = 1.55;
+    /** Width limit for shop portraits. */
     private static final double SHOP_SPRITE_WIDTH = 28;
+    /** Height limit for shop portraits. */
     private static final double SHOP_SPRITE_HEIGHT = 33;
+    /** Width limit for the inspected hero portrait. */
     private static final double INFO_SPRITE_WIDTH = 36;
+    /** Height limit for the inspected hero portrait. */
     private static final double INFO_SPRITE_HEIGHT = 32;
+    /** Bar width relative to the enemy sprite width. */
     private static final double HEALTH_BAR_WIDTH_RATIO = 0.75;
+    /** Preferred bar height relative to the enemy sprite height. */
     private static final double HEALTH_BAR_HEIGHT_RATIO = 0.085;
+    /** Minimum height of an enemy health bar. */
     private static final double HEALTH_BAR_MIN_HEIGHT = 6;
+    /** Border thickness around the health fill. */
     private static final double HEALTH_BAR_INSET = 1.25;
+    /** Space between a health bar and the top of its sprite. */
     private static final double HEALTH_BAR_GAP = 4;
+    /** Seconds per hero attack frame. */
     private static final double ATTACK_FRAME_SECONDS = 0.08;
+    /** Seconds per enemy movement frame. */
     private static final double WALK_FRAME_SECONDS = 0.125;
+    /** Seconds per enemy death frame. */
     private static final double DEATH_FRAME_SECONDS = 0.11;
+    /** Archer attack crop index that releases the visual arrow. */
     private static final int ARCHER_RELEASE_FRAME = 3;
+    /** Gunner attack crop index that releases the explosive shot. */
     private static final int GUNNER_RELEASE_FRAME = 4;
+    /** Mage attack crop index that releases the visual bolt. */
     private static final int MAGE_RELEASE_FRAME = 4;
     // Weapon locations within the cropped release poses.
+    /** Arrow origin measured in source pixels inside the archer release crop. */
     private static final Point2D BOW_RELEASE = new Point2D(350, 245);
+    /** Shot origin measured in source pixels inside the gunner release crop. */
     private static final Point2D GUN_BARREL = new Point2D(350, 215);
+    /** Bolt origin measured in source pixels inside the mage release crop. */
     private static final Point2D MAGIC_RELEASE = new Point2D(490, 204);
+    /** Idle crop index for the normal robot. */
     private static final int NORMAL_IDLE = 0;
+    /** Idle crop index for the tank. */
     private static final int TANK_IDLE = 1;
+    /** Idle crop index for the boss. */
     private static final int BOSS_IDLE = 2;
 
+    /** Optional sprite sheet for the archer attack sequence. */
     private static final Image ARCHER_SHEET = AssetLoader.loadOptionalImage("Hero/Bow/archer_attack_sheet_3x2.png");
+    /** Optional sprite sheet for the gunner attack sequence. */
     private static final Image GUNNER_SHEET = AssetLoader.loadOptionalImage("Hero/Cannon/cannon_attack_sheet_3x2.png");
+    /** Optional sprite sheet for the mage attack sequence. */
     private static final Image MAGE_SHEET = AssetLoader.loadOptionalImage("Hero/Mage/Mage_action.png");
+    /** Optional sprite sheet for the normal robot movement sequence. */
     private static final Image NORMAL_SHEET = AssetLoader.loadOptionalImage("enemies/Normal_Unit/robot_movement.png");
+    /** Optional sprite sheet for the tank movement sequence. */
     private static final Image TANK_SHEET = AssetLoader.loadOptionalImage("enemies/Tank_Unit/tank_movement.png");
+    /** Optional sprite sheet for the boss movement sequence. */
     private static final Image BOSS_SHEET = AssetLoader.loadOptionalImage("enemies/Boss_Unit/boss_movement.png");
+    /** Optional sprite sheet for the normal robot death sequence. */
     private static final Image NORMAL_DEATH_SHEET = AssetLoader.loadOptionalImage("enemies/Normal_Unit/robot_death.png");
+    /** Optional sprite sheet for the tank death sequence. */
     private static final Image TANK_DEATH_SHEET = AssetLoader.loadOptionalImage("enemies/Tank_Unit/tank_death.png");
+    /** Optional sprite sheet for the boss death sequence. */
     private static final Image BOSS_DEATH_SHEET = AssetLoader.loadOptionalImage("enemies/Boss_Unit/boss_death.png");
 
     // Trimmed source frames in sheet order: x, y, width, height, and foot anchor within the crop.
     // The vertical anchor defaults to the bottom unless effects extend below the feet.
+    /** Ordered crops and anchors for the archer attack sequence. */
     private static final Frame[] ARCHER_FRAMES = {
             new Frame(87, 80, 412, 769, 142),
             new Frame(600, 80, 389, 769, 120),
@@ -109,6 +159,7 @@ public final class GameScreen extends HBox {
             new Frame(574, 867, 422, 837, 120),
             new Frame(1086, 935, 345, 769, 112)
     };
+    /** Ordered crops and anchors for the gunner attack sequence. */
     private static final Frame[] GUNNER_FRAMES = {
             new Frame(126, 186, 338, 677, 169),
             new Frame(548, 6, 446, 857, 265),
@@ -117,6 +168,7 @@ public final class GameScreen extends HBox {
             new Frame(526, 989, 507, 739, 250),
             new Frame(1047, 1046, 416, 682, 203)
     };
+    /** Ordered crops and anchors for the mage attack sequence. */
     private static final Frame[] MAGE_FRAMES = {
             new Frame(176, 331, 511, 781, 260),
             new Frame(930, 177, 562, 935, 263),
@@ -125,6 +177,7 @@ public final class GameScreen extends HBox {
             new Frame(833, 1281, 680, 962, 278),
             new Frame(1622, 1461, 507, 782, 260)
     };
+    /** Ordered crops and anchors for the normal robot movement sequence. */
     private static final Frame[] NORMAL_FRAMES = {
             new Frame(8, 54, 327, 787, 163.5),
             new Frame(388, 79, 253, 762, 134),
@@ -133,6 +186,7 @@ public final class GameScreen extends HBox {
             new Frame(388, 928, 252, 762, 134),
             new Frame(725, 897, 264, 793, 147)
     };
+    /** Ordered crops and anchors for the tank movement sequence. */
     private static final Frame[] TANK_FRAMES = {
             new Frame(101, 174, 391, 696, 197),
             new Frame(691, 178, 360, 692, 180),
@@ -141,6 +195,7 @@ public final class GameScreen extends HBox {
             new Frame(695, 1179, 352, 691, 181),
             new Frame(1349, 1180, 289, 690, 142)
     };
+    /** Ordered crops and anchors for the boss movement sequence. */
     private static final Frame[] BOSS_FRAMES = {
             new Frame(38, 40, 731, 516, 313),
             new Frame(788, 92, 638, 468, 256),
@@ -149,6 +204,7 @@ public final class GameScreen extends HBox {
             new Frame(818, 634, 604, 464, 253),
             new Frame(1466, 583, 413, 524, 237)
     };
+    /** Ordered crops and anchors for the normal robot death sequence. */
     private static final Frame[] NORMAL_DEATH_FRAMES = {
             new Frame(87, 66, 406, 1040, 203),
             new Frame(703, 91, 336, 1015, 170),
@@ -156,6 +212,7 @@ public final class GameScreen extends HBox {
             new Frame(92, 1301, 397, 902, 198),
             new Frame(589, 2041, 565, 179, 234)
     };
+    /** Ordered crops and anchors for the tank death sequence. */
     private static final Frame[] TANK_DEATH_FRAMES = {
             new Frame(100, 182, 396, 688, 195),
             new Frame(686, 105, 366, 764, 183),
@@ -163,6 +220,7 @@ public final class GameScreen extends HBox {
             new Frame(69, 1180, 452, 689, 228),
             new Frame(660, 1547, 457, 351, 205)
     };
+    /** Ordered crops and anchors for the boss death sequence. */
     private static final Frame[] BOSS_DEATH_FRAMES = {
             new Frame(38, 28, 731, 528, 313),
             new Frame(787, 92, 639, 468, 256),
@@ -171,68 +229,135 @@ public final class GameScreen extends HBox {
             new Frame(776, 643, 625, 468, 295, 452),
             new Frame(1649, 639, 247, 472, 127, 455)
     };
+    /** Family name loaded from the bundled pixel font. */
     private static final String PIXEL_FONT = Font.loadFont(
             GameScreen.class.getResource("/assets/fonts/PressStart2P-Regular.ttf").toExternalForm(), 16).getFamily();
+    /** Primary light label color. */
     private static final Color CREAM = Color.web("#FFF0CA");
+    /** Accent color for captions and selected items. */
     private static final Color GOLD = Color.web("#FFD57C");
+    /** Text color for unavailable hero purchases. */
     private static final Color MUTED = Color.web("#D4B892");
+    /** Dark text color for the hero information panel. */
     private static final Color INK = Color.web("#352619");
+    /** Base appearance for artwork-backed controls. */
     private static final String BUTTON_STYLE =
             "-fx-background-color: transparent; -fx-border-width: 0; -fx-padding: 0;";
+    /** Visible focus indicator for keyboard navigation. */
     private static final String FOCUS_STYLE =
             "-fx-border-color: #fff0ca; -fx-border-width: 2; -fx-border-insets: -3;";
+    /** Default gameplay button artwork. */
     private static final Image BUTTON_NORMAL = AssetLoader.loadImage(BUTTONS + "button_normal.png");
+    /** Hovered gameplay button artwork. */
     private static final Image BUTTON_HOVER = AssetLoader.loadImage(BUTTONS + "button_hover.png");
+    /** Pressed gameplay button artwork. */
     private static final Image BUTTON_PRESSED = AssetLoader.loadImage(BUTTONS + "button_pressed.png");
+    /** Disabled gameplay button artwork. */
     private static final Image BUTTON_DISABLED = AssetLoader.loadImage(BUTTONS + "button_disabled.png");
+    /** Default hero card artwork. */
     private static final Image CARD_NORMAL = AssetLoader.loadImage(GAMEPLAY + "card_normal.png");
+    /** Selected hero card artwork. */
     private static final Image CARD_SELECTED = AssetLoader.loadImage(GAMEPLAY + "card_selected.png");
+    /** Unaffordable hero card artwork. */
     private static final Image CARD_DISABLED = AssetLoader.loadImage(GAMEPLAY + "card_disabled.png");
 
+    /** Owner of the simulation and validated gameplay actions. */
     private final GameController controller;
+    /** Navigation callback for restarting or replaying the session. */
     private final Runnable restartGame;
+    /** Navigation callback for leaving the game view. */
     private final Runnable returnToMainMenu;
+    /** Shared manager used by controls and pause settings. */
     private final SoundManager sound;
+    /** Reference platform height in map units used to size battlefield sprites. */
     private final double platformHeight;
+    /** Outer node containing both the game layout and the overlay. */
     private final StackPane root;
+    /** Modal layer above the disabled gameplay controls. */
     private final StackPane overlay = new StackPane();
+    /** Viewport that centers and clips the scaled map. */
     private final StackPane battlefield = new StackPane();
+    /** Container whose children use logical map coordinates. */
     private final StackPane map = new StackPane();
+    /** Uniform view transform from map units to the visible battlefield size. */
     private final Scale mapScale = new Scale();
+    /** Enemy sprite nodes kept in active enemy list order. */
     private final Pane enemyLayer = new Pane();
+    /** Layer containing deployed hero sprites. */
     private final Pane towerLayer = new Pane();
+    /** Layer managing visual shot and impact nodes. */
     private final ProjectileEffects projectileLayer = new ProjectileEffects();
+    /** Enemy health bars kept in active enemy list order. */
     private final Pane healthLayer = new Pane();
+    /** One-shot enemy death animations. */
     private final Pane effectLayer = new Pane();
+    /** Association used to find a deployed hero's animation node. */
     private final Map<Hero, SpriteAnimation> heroSprites = new LinkedHashMap<>();
+    /** Circle showing the selected hero's logical attack radius. */
     private final Circle rangeArea = new Circle();
+    /** Ring artwork that follows the attack range circle. */
     private final ImageView rangeRing = AssetLoader.imageView(GAMEPLAY + "range_ring.png", 0, 0);
+    /** Combined circle and ring shown for preview or inspection. */
     private final Group rangeIndicator = new Group(rangeArea, rangeRing);
+    /** Translucent preview of the hero selected for purchase. */
     private final ImageView deploymentPreview;
+    /** Idle portrait for the currently inspected hero. */
     private final ImageView heroInfoPortrait = spriteView(INFO_SPRITE_WIDTH, INFO_SPRITE_HEIGHT);
+    /** Status display for remaining base health. */
     private final Label baseHpLabel = pixelLabel("", 14, CREAM);
+    /** Status display for the player's gold balance. */
     private final Label goldLabel = pixelLabel("", 14, CREAM);
+    /** Status display for the current and total wave counts. */
     private final Label waveLabel = pixelLabel("", 14, CREAM);
+    /** Instructions or placement feedback when no hero is inspected. */
     private final Label towerHint = pixelLabel("", 8, INK);
+    /** Name of the inspected hero. */
     private final Label towerTitle = pixelLabel("", 8, INK);
+    /** Current level of the inspected hero. */
     private final Label levelLabel = pixelLabel("", 8, CREAM);
+    /** Damage per hit of the inspected hero. */
     private final Label damageLabel = pixelLabel("", 8, CREAM);
+    /** Current attack radius of the inspected hero. */
     private final Label rangeLabel = pixelLabel("", 8, CREAM);
+    /** Fixed attack interval of the inspected hero. */
     private final Label intervalLabel = pixelLabel("", 8, CREAM);
+    /** Current upgrade price or maximum-level message. */
     private final Label upgradeCostLabel = pixelLabel("", 8, INK);
+    /** Statistics group shown during hero inspection. */
     private final VBox towerDetails = new VBox(3);
+    /** Portrait, name and upgrade cost group shown during hero inspection. */
     private final VBox upgradeDetails = new VBox(2, heroInfoPortrait, towerTitle, upgradeCostLabel);
+    /** Control that asks the controller to pause. */
     private final Button pauseButton;
+    /** Control that asks the controller to start the next wave. */
     private final Button startWaveButton;
+    /** Control that requests an upgrade for the inspected hero. */
     private final Button upgradeButton;
+    /** Purchase price of each shop card, used to update affordability. */
     private final Map<Button, Integer> shopPrices = new LinkedHashMap<>();
+    /** Undeployed hero chosen in the shop, or {@code null}. */
     private Hero selectedTower;
+    /** Deployed hero shown in the information panel, or {@code null}. */
     private Hero inspectedTower;
+    /** Shop card highlighted for the current placement selection. */
     private Button selectedTowerButton;
+    /** Platform hit target under the pointer, or {@code null}. */
     private Rectangle hoveredPlatform;
+    /** Index used to validate placement when a platform is hovered. */
     private int hoveredPlatformIndex;
+    /** Latest gold balance supplied by the controller for UI decisions. */
     private int currentGold;
 
+    /**
+     * Builds the battlefield and sidebar, connects the controls to the session, and wraps the view
+     * in a root with a hidden overlay.
+     *
+     * @param controller owner of the game state and actions
+     * @param gameMap map providing dimensions, route and platforms
+     * @param restartGame action that replaces the current session
+     * @param returnToMainMenu action that leaves the battlefield
+     * @param sound shared sound manager for clicks and settings
+     */
     public GameScreen(GameController controller, GameMap gameMap, Runnable restartGame, Runnable returnToMainMenu,
                       SoundManager sound) {
         this.controller = controller;
@@ -263,10 +388,18 @@ public final class GameScreen extends HBox {
         root = new StackPane(this, overlay);
     }
 
+    /**
+     * Provides the outer container that the application installs as its scene root.
+     *
+     * @return container holding the game view and its overlay
+     */
     public StackPane getRoot() {
         return root;
     }
 
+    /**
+     * Uniformly scales and centers the logical map when the available battlefield area changes.
+     */
     private void layoutBattlefield() {
         double width = battlefield.getWidth();
         double height = battlefield.getHeight();
@@ -277,6 +410,13 @@ public final class GameScreen extends HBox {
                 GameMap.WIDTH, GameMap.HEIGHT);
     }
 
+    /**
+     * Builds the map artwork, placement hit targets and visual layers. Keeps gameplay coordinates
+     * in map units and clears selection on a primary click outside the platforms.
+     *
+     * @param gameMap map geometry used by the placement and optional debug layers
+     * @return battlefield container with resize and click handling
+     */
     private StackPane createBattlefield(GameMap gameMap) {
         ImageView terrain = AssetLoader.imageView("maps/battlefield/battlefield.png", GameMap.WIDTH, GameMap.HEIGHT);
         terrain.setMouseTransparent(true);
@@ -318,6 +458,13 @@ public final class GameScreen extends HBox {
         return battlefield;
     }
 
+    /**
+     * Creates one transparent hit target per platform. Mouse entry and exit update the preview, and
+     * a primary click handles placement or inspection.
+     *
+     * @param gameMap map defining the platform bounds and centers
+     * @return layer containing the clickable platform rectangles
+     */
     private Pane createPlacementLayer(GameMap gameMap) {
         Pane layer = new Pane();
         layer.setPickOnBounds(false);
@@ -350,12 +497,22 @@ public final class GameScreen extends HBox {
         return layer;
     }
 
+    /**
+     * Creates a transparent rectangle aligned to a platform face.
+     *
+     * @param bounds platform bounds in map units
+     * @return rectangle with the same position and dimensions
+     */
     private Rectangle platformShape(Rectangle2D bounds) {
         Rectangle rectangle = new Rectangle(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight());
         rectangle.setFill(Color.TRANSPARENT);
         return rectangle;
     }
 
+    /**
+     * Uses the controller's validation to tint the hovered platform and show a preview sprite and
+     * range only when the selected hero can be deployed there.
+     */
     private void updatePlacementPreview() {
         deploymentPreview.setVisible(false);
         if (selectedTower != null) {
@@ -380,6 +537,13 @@ public final class GameScreen extends HBox {
         }
     }
 
+    /**
+     * Inspects a hero on an occupied platform or attempts to deploy the selected shop hero on an
+     * empty one. It shows feedback when the controller rejects placement.
+     *
+     * @param padIndex zero-based platform index
+     * @param position center of the platform in map units
+     */
     private void clickTowerPad(int padIndex, Point2D position) {
         Hero tower = controller.getTowerAt(position);
         if (tower != null) {
@@ -394,6 +558,12 @@ public final class GameScreen extends HBox {
         }
     }
 
+    /**
+     * Adds a hero's animation node to the battlefield and stores the association for future
+     * attacks.
+     *
+     * @param tower deployed hero with its position already assigned
+     */
     public void addTower(Hero tower) {
         SpriteAnimation visual = createAnimation(heroSheet(tower), heroFrames(tower), 0,
                 HERO_HEIGHT_RATIO, ATTACK_FRAME_SECONDS);
@@ -403,6 +573,15 @@ public final class GameScreen extends HBox {
         towerLayer.getChildren().add(visual);
     }
 
+    /**
+     * Selects the projectile type and weapon position, faces the sprite toward the hit location and
+     * begins the release animation. If there is no sprite, launches from the hero position
+     * immediately. The hit has already been applied by the controller.
+     *
+     * @param hero deployed hero that attacked
+     * @param target snapshot of the hit position in map units
+     * @param launch callback that registers the visual shot when released
+     */
     public void playHeroAttack(Hero hero, Point2D target, Consumer<Projectile> launch) {
         SpriteAnimation sprite = heroSprites.get(hero);
         Type type;
@@ -434,22 +613,52 @@ public final class GameScreen extends HBox {
         });
     }
 
+    /**
+     * Sets a preview to the hero's resting artwork and translates it to a battlefield coordinate.
+     *
+     * @param sprite image node to update
+     * @param hero hero defining the artwork
+     * @param x horizontal map coordinate
+     * @param y vertical map coordinate
+     */
     private void positionHero(ImageView sprite, Hero hero, double x, double y) {
         setHeroSprite(sprite, hero);
         sprite.setTranslateX(x);
         sprite.setTranslateY(y);
     }
 
+    /**
+     * Sizes an empty sprite view relative to placement platform height.
+     *
+     * @param heightRatio desired sprite height divided by platform height
+     * @return view ready to display a battlefield sprite
+     */
     private ImageView createBattlefieldSprite(double heightRatio) {
         return spriteView(0, platformHeight * heightRatio);
     }
 
+    /**
+     * Scales a sprite from its idle crop so the character's size matches the battlefield art.
+     *
+     * @param sheet optional sprite sheet image
+     * @param frames ordered frame crops
+     * @param idle index of the resting crop
+     * @param heightRatio idle sprite height relative to a platform
+     * @param frameSeconds seconds per animation frame
+     * @return animation node showing its initial crop
+     */
     private SpriteAnimation createAnimation(Image sheet, Frame[] frames, int idle, double heightRatio,
                                             double frameSeconds) {
         double scale = platformHeight * heightRatio / frames[idle].viewport().getHeight();
         return new SpriteAnimation(sheet, frames, idle, scale, frameSeconds);
     }
 
+    /**
+     * Advances hero attack animations and enemy death effects, firing any due release cues and
+     * removing completed death effects.
+     *
+     * @param deltaTime elapsed seconds for sprite playback
+     */
     public void updateAnimations(double deltaTime) {
         for (SpriteAnimation sprite : heroSprites.values()) {
             sprite.advance(deltaTime);
@@ -462,6 +671,14 @@ public final class GameScreen extends HBox {
         }
     }
 
+    /**
+     * Creates an empty, crisp image view that preserves its aspect ratio and lets input pass
+     * through.
+     *
+     * @param width fit width, or zero for no width constraint
+     * @param height fit height, or zero for no height constraint
+     * @return configured image view
+     */
     private static ImageView spriteView(double width, double height) {
         ImageView view = new ImageView();
         view.setFitWidth(width);
@@ -472,6 +689,12 @@ public final class GameScreen extends HBox {
         return view;
     }
 
+    /**
+     * Uses the hero's idle crop for a still image and positions the crop around its foot anchor.
+     *
+     * @param view portrait or preview image node
+     * @param hero hero defining the sprite
+     */
     private void setHeroSprite(ImageView view, Hero hero) {
         Frame idle = heroFrames(hero)[0];
         view.setImage(heroSheet(hero));
@@ -480,6 +703,12 @@ public final class GameScreen extends HBox {
         view.setY(-view.getLayoutBounds().getHeight());
     }
 
+    /**
+     * Selects gunner or mage artwork when applicable, with archer artwork as the fallback.
+     *
+     * @param hero hero whose artwork is needed
+     * @return the matching image, or {@code null} when that optional asset is missing
+     */
     private Image heroSheet(Hero hero) {
         if (hero instanceof Gunner) {
             return GUNNER_SHEET;
@@ -487,6 +716,12 @@ public final class GameScreen extends HBox {
         return hero instanceof Mage ? MAGE_SHEET : ARCHER_SHEET;
     }
 
+    /**
+     * Selects the crop and anchor table matching a hero's sprite sheet.
+     *
+     * @param hero hero whose frames are needed
+     * @return shared array of ordered frame definitions
+     */
     private Frame[] heroFrames(Hero hero) {
         if (hero instanceof Gunner) {
             return GUNNER_FRAMES;
@@ -494,6 +729,13 @@ public final class GameScreen extends HBox {
         return hero instanceof Mage ? MAGE_FRAMES : ARCHER_FRAMES;
     }
 
+    /**
+     * Positions and sizes the circle and ring artwork around a hero or placement preview.
+     *
+     * @param x horizontal center in map units
+     * @param y vertical center in map units
+     * @param range attack radius in map units
+     */
     private void showRange(double x, double y, double range) {
         rangeArea.setCenterX(x);
         rangeArea.setCenterY(y);
@@ -505,6 +747,13 @@ public final class GameScreen extends HBox {
         rangeIndicator.setVisible(true);
     }
 
+    /**
+     * Makes a shop hero the placement candidate, clears inspection and updates the card and hover
+     * preview.
+     *
+     * @param tower undeployed hero to use for the next purchase
+     * @param button shop card to highlight
+     */
     private void selectTower(Hero tower, Button button) {
         clearTowerSelection();
         selectedTower = tower;
@@ -514,6 +763,10 @@ public final class GameScreen extends HBox {
         updatePlacementPreview();
     }
 
+    /**
+     * Clears both the shop candidate and inspected hero and refreshes the range, shop and
+     * information panel.
+     */
     private void clearTowerSelection() {
         selectedTower = null;
         selectedTowerButton = null;
@@ -524,6 +777,11 @@ public final class GameScreen extends HBox {
         updateTowerInfo();
     }
 
+    /**
+     * Switches from shop placement to inspection and refreshes the selected hero's details.
+     *
+     * @param tower deployed hero to inspect
+     */
     private void showTowerInfo(Hero tower) {
         selectedTower = null;
         selectedTowerButton = null;
@@ -533,6 +791,10 @@ public final class GameScreen extends HBox {
         updateTowerInfo();
     }
 
+    /**
+     * Shows inspection details and range for the selected hero and enables Upgrade only
+     * when the controller allows it. With no hero selected, shows the selection hint.
+     */
     private void updateTowerInfo() {
         boolean inspecting = inspectedTower != null;
         towerHint.setVisible(!inspecting);
@@ -557,6 +819,12 @@ public final class GameScreen extends HBox {
         showRange(inspectedTower.getX(), inspectedTower.getY(), inspectedTower.getRange());
     }
 
+    /**
+     * Maps a hero to the name used in shop and inspection labels.
+     *
+     * @param tower hero to identify
+     * @return display name, using Archer as the fallback
+     */
     private String heroName(Hero tower) {
         if (tower instanceof Gunner) {
             return "GUNNER";
@@ -567,6 +835,12 @@ public final class GameScreen extends HBox {
         return "ARCHER";
     }
 
+    /**
+     * Draws numbered waypoints and platform outlines for optional alignment checks.
+     *
+     * @param gameMap geometry to display
+     * @return input-transparent debug pane
+     */
     private Pane createMapDebug(GameMap gameMap) {
         Pane debug = new Pane();
         debug.setMouseTransparent(true);
@@ -592,6 +866,11 @@ public final class GameScreen extends HBox {
         return debug;
     }
 
+    /**
+     * Appends an enemy sprite and matching health bar at the model's current position.
+     *
+     * @param enemy enemy just appended to the controller's active list
+     */
     public void addEnemy(Enemy enemy) {
         SpriteAnimation sprite = createEnemySprite(enemy);
         sprite.setTranslateX(enemy.getX());
@@ -613,6 +892,12 @@ public final class GameScreen extends HBox {
         healthLayer.getChildren().add(bar);
     }
 
+    /**
+     * Selects robot artwork and starts the looping movement sequence at the matching idle index.
+     *
+     * @param enemy enemy whose robot type selects the artwork
+     * @return configured enemy animation node
+     */
     private SpriteAnimation createEnemySprite(Enemy enemy) {
         SpriteAnimation sprite;
         int idle;
@@ -630,6 +915,13 @@ public final class GameScreen extends HBox {
         return sprite;
     }
 
+    /**
+     * Removes the corresponding sprite and health bar, and starts a death animation if the enemy
+     * died before reaching the base.
+     *
+     * @param index enemy index before removal from the controller list
+     * @param enemy enemy removed from the battlefield
+     */
     public void removeEnemy(int index, Enemy enemy) {
         SpriteAnimation sprite = (SpriteAnimation) enemyLayer.getChildren().remove(index);
         healthLayer.getChildren().remove(index);
@@ -638,6 +930,13 @@ public final class GameScreen extends HBox {
         }
     }
 
+    /**
+     * Plays the robot's one-shot death animation at its last position if matching artwork is
+     * available.
+     *
+     * @param enemy defeated enemy providing robot type and position
+     * @param facingRight direction inherited from the movement sprite
+     */
     private void playEnemyDeath(Enemy enemy, boolean facingRight) {
         Image sheet;
         Frame[] frames;
@@ -665,6 +964,13 @@ public final class GameScreen extends HBox {
         }
     }
 
+    /**
+     * Synchronizes sprite and health bar positions with active enemies. Advances movement animation
+     * for enemies that moved and changes facing when horizontal movement is large enough.
+     *
+     * @param enemies active enemies in the same order as their view nodes
+     * @param deltaTime elapsed seconds for walking frames
+     */
     public void updateEnemies(List<Enemy> enemies, double deltaTime) {
         for (int i = 0; i < enemies.size(); i++) {
             Enemy enemy = enemies.get(i);
@@ -689,22 +995,48 @@ public final class GameScreen extends HBox {
         }
     }
 
+    /**
+     * Adds a flight node in the same order as the controller's projectile list.
+     *
+     * @param projectile visual shot that was just launched
+     */
     public void addProjectile(Projectile projectile) {
         projectileLayer.addShot(projectile);
     }
 
+    /**
+     * Removes a flight node and hands the final position to the projectile layer for an impact
+     * effect.
+     *
+     * @param index shot index before removal from the controller list
+     * @param projectile completed visual shot
+     */
     public void finishProjectile(int index, Projectile projectile) {
         projectileLayer.finishShot(index, projectile);
     }
 
+    /**
+     * Updates flight frames, positions and angles from the active model objects.
+     *
+     * @param projectiles active shots ordered to match the flight nodes
+     */
     public void updateProjectiles(List<Projectile> projectiles) {
         projectileLayer.updateShots(projectiles);
     }
 
+    /**
+     * Advances and removes completed impact animations independently of the flight nodes.
+     *
+     * @param deltaTime elapsed seconds for active impacts
+     */
     public void updateProjectileImpacts(double deltaTime) {
         projectileLayer.updateImpacts(deltaTime);
     }
 
+    /**
+     * Clears flights, impacts and enemy death effects and stops hero animations and pending release
+     * cues.
+     */
     public void clearCombatVisuals() {
         projectileLayer.clear();
         effectLayer.getChildren().clear();
@@ -713,10 +1045,20 @@ public final class GameScreen extends HBox {
         }
     }
 
+    /**
+     * Refreshes the base health value shown in the status display.
+     *
+     * @param baseHp current base health in hit points
+     */
     public void setBaseHp(int baseHp) {
         baseHpLabel.setText(Integer.toString(baseHp));
     }
 
+    /**
+     * Refreshes the gold label, shop affordability, placement preview and inspected hero controls.
+     *
+     * @param gold current gold balance
+     */
     public void setGold(int gold) {
         currentGold = gold;
         goldLabel.setText(Integer.toString(gold));
@@ -727,11 +1069,23 @@ public final class GameScreen extends HBox {
         }
     }
 
+    /**
+     * Shows the current wave out of the total and disables Start Wave while a wave is active.
+     *
+     * @param waveNumber number of the last started wave, or zero before the first
+     * @param active whether the current wave is still active
+     */
     public void setWaveStatus(int waveNumber, boolean active) {
         waveLabel.setText(waveNumber + " / " + WaveManager.getTotalWaves());
         startWaveButton.setDisable(active);
     }
 
+    /**
+     * Builds the top status display and binds its width to the left column.
+     *
+     * @param left column providing the available display width
+     * @return board with the base HP, gold, wave and pause controls
+     */
     private StackPane createHUD(VBox left) {
         ImageView texture = AssetLoader.imageView(GAMEPLAY + "top_hud.png", 1, 0);
         texture.fitWidthProperty().bind(Bindings.max(1, left.widthProperty()));
@@ -747,6 +1101,15 @@ public final class GameScreen extends HBox {
         return board;
     }
 
+    /**
+     * Positions a centered control slot using coordinates scaled from the status artwork.
+     *
+     * @param controls pane receiving the new slot
+     * @param item control to center in the slot
+     * @param x horizontal position on the reference artwork
+     * @param width slot width on the reference artwork
+     * @param scale binding from artwork coordinates to current display units
+     */
     private void placeHudItem(Pane controls, Node item, double x, double width, DoubleBinding scale) {
         StackPane slot = new StackPane(item);
         slot.layoutXProperty().bind(scale.multiply(x));
@@ -756,6 +1119,14 @@ public final class GameScreen extends HBox {
         controls.getChildren().add(slot);
     }
 
+    /**
+     * Pairs a status icon with its caption and live value label.
+     *
+     * @param caption status name
+     * @param value label updated when the displayed value changes
+     * @param icon status icon filename
+     * @return the assembled status row
+     */
     private HBox hudStatus(String caption, Label value, String icon) {
         VBox text = new VBox(4, pixelLabel(caption, 8, GOLD), value);
         HBox status = new HBox(9, icon(icon, 23), text);
@@ -764,6 +1135,11 @@ public final class GameScreen extends HBox {
         return status;
     }
 
+    /**
+     * Builds the side panel with the shop, hero information and wave button.
+     *
+     * @return sidebar sized from the panel artwork and window height
+     */
     private VBox createSidebar() {
         ImageView frame = AssetLoader.imageView(GAMEPLAY + "side_panel.png", 0, 0);
         double frameRatio = frame.getImage().getWidth() / frame.getImage().getHeight();
@@ -786,6 +1162,11 @@ public final class GameScreen extends HBox {
         return sidebar;
     }
 
+    /**
+     * Creates the shop cards for the three available hero subclasses.
+     *
+     * @return vertical shop layout
+     */
     private VBox createHeroShop() {
         VBox shop = new VBox(6, pixelLabel("HERO SHOP", 12, GOLD),
                 createHeroCard(() -> new Archer(0, 0)),
@@ -795,6 +1176,13 @@ public final class GameScreen extends HBox {
         return shop;
     }
 
+    /**
+     * Uses a hero's type and price for the card and creates a fresh candidate whenever the card is
+     * activated.
+     *
+     * @param factory creator for a new hero of the card's type
+     * @return purchase selection button
+     */
     private Button createHeroCard(Supplier<Hero> factory) {
         Hero hero = factory.get();
         String title = heroName(hero);
@@ -826,6 +1214,9 @@ public final class GameScreen extends HBox {
         return card;
     }
 
+    /**
+     * Disables cards the player cannot afford and refreshes their visual states.
+     */
     private void refreshShop() {
         for (Map.Entry<Button, Integer> entry : shopPrices.entrySet()) {
             Button card = entry.getKey();
@@ -834,6 +1225,11 @@ public final class GameScreen extends HBox {
         }
     }
 
+    /**
+     * Renders a card's disabled, selected, hover and keyboard focus states.
+     *
+     * @param card shop button whose appearance should be refreshed
+     */
     private void updateCard(Button card) {
         StackPane portrait = (StackPane) card.getGraphic();
         ImageView art = (ImageView) portrait.getChildren().getFirst();
@@ -851,6 +1247,11 @@ public final class GameScreen extends HBox {
         card.setStyle(style);
     }
 
+    /**
+     * Places the hero portrait, stats, hint and upgrade control over the hero information artwork.
+     *
+     * @return complete hero information panel
+     */
     private StackPane createHeroInfoPanel() {
         double width = 274;
         ImageView frame = AssetLoader.imageView(GAMEPLAY + "tower_info_panel.png", width, 0);
@@ -880,16 +1281,40 @@ public final class GameScreen extends HBox {
         return panel;
     }
 
+    /**
+     * Combines a stat label with its icon.
+     *
+     * @param icon stat icon filename
+     * @param label label displaying the current stat
+     * @return aligned row for the information panel
+     */
     private HBox statRow(String icon, Label label) {
         HBox row = new HBox(5, icon(icon, 13), label);
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
     }
 
+    /**
+     * Creates an image view from the UI icon directory.
+     *
+     * @param filename icon image filename
+     * @param size requested square fit size
+     * @return new view of the requested icon
+     */
     private ImageView icon(String filename, double size) {
         return AssetLoader.imageView(ICONS + filename, size, size);
     }
 
+    /**
+     * Places a centered node in a fixed-size slot over panel artwork.
+     *
+     * @param panel pane to receive the slot
+     * @param node content to center
+     * @param x slot's horizontal position
+     * @param y slot's vertical position
+     * @param width slot width
+     * @param height slot height
+     */
     private void placeInPanel(Pane panel, Node node, double x, double y, double width, double height) {
         StackPane slot = new StackPane(node);
         slot.setPrefSize(width, height);
@@ -897,10 +1322,26 @@ public final class GameScreen extends HBox {
         panel.getChildren().add(slot);
     }
 
+    /**
+     * Wires the wave control to the controller's start action.
+     *
+     * @return styled Start Wave button
+     */
     private Button createStartWaveButton() {
         return texturedButton("START WAVE", 186, 13, null, controller::startWave);
     }
 
+    /**
+     * Creates an artwork-backed button with state-dependent imagery, visible keyboard focus and a
+     * click sound after its callback runs.
+     *
+     * @param title button label and accessible text
+     * @param width button width
+     * @param fontSize caption font size
+     * @param icon optional icon filename, or {@code null}
+     * @param action operation performed when the button is activated
+     * @return configured control
+     */
     private Button texturedButton(String title, double width, double fontSize, String icon, Runnable action) {
         double height = Math.ceil(width * BUTTON_NORMAL.getHeight() / BUTTON_NORMAL.getWidth());
         ImageView texture = AssetLoader.imageView(BUTTONS + "button_normal.png", width, height);
@@ -930,6 +1371,12 @@ public final class GameScreen extends HBox {
         return button;
     }
 
+    /**
+     * Applies the disabled, pressed, hovered or default button image.
+     *
+     * @param button control whose current state selects the image
+     * @param texture image view to update
+     */
     private void updateButtonTexture(Button button, ImageView texture) {
         if (button.isDisabled()) {
             texture.setImage(BUTTON_DISABLED);
@@ -940,14 +1387,26 @@ public final class GameScreen extends HBox {
         }
     }
 
+    /**
+     * Requests playback of the shared button-click effect.
+     */
     private void playClick() {
         sound.playEffect(Effect.CLICK);
     }
 
+    /**
+     * Opens the pause overlay with focus on Resume.
+     */
     public void showPauseMenu() {
         showPauseMenu(false);
     }
 
+    /**
+     * Builds the pause panel and wires Escape to resume. When returning from Settings it restores
+     * focus to the Settings button.
+     *
+     * @param returningFromSettings whether the settings panel was previously open
+     */
     private void showPauseMenu(boolean returningFromSettings) {
         Button resume = popupButton("RESUME", controller::resume);
         Button settings = popupButton("SETTINGS", this::showPauseSettings);
@@ -960,6 +1419,10 @@ public final class GameScreen extends HBox {
         showOverlay(panel, returningFromSettings ? settings : resume, controller::resume);
     }
 
+    /**
+     * Replaces the pause panel with the shared audio controls. Back and Escape return to the pause
+     * panel while the game remains paused.
+     */
     private void showPauseSettings() {
         Runnable backToPause = () -> showPauseMenu(true);
         Button back = popupButton("BACK", backToPause);
@@ -970,18 +1433,33 @@ public final class GameScreen extends HBox {
         showOverlay(panel, back, backToPause);
     }
 
+    /**
+     * Clears the pause overlay, re-enables the controls and restores focus to Pause.
+     */
     public void hidePauseMenu() {
         clearOverlay();
         setDisable(false);
         pauseButton.requestFocus();
     }
 
+    /**
+     * Hides the overlay and removes its contents and keyboard handler.
+     */
     public void clearOverlay() {
         overlay.setVisible(false);
         overlay.getChildren().clear();
         overlay.setOnKeyPressed(null);
     }
 
+    /**
+     * Clears selection and ongoing visual effects, then shows a modal result with replay and main
+     * menu actions.
+     *
+     * @param victory whether the session ended in victory
+     * @param wave last wave started
+     * @param baseHp remaining base health
+     * @param gold remaining gold balance
+     */
     public void showGameResult(boolean victory, int wave, int baseHp, int gold) {
         clearTowerSelection();
         clearCombatVisuals();
@@ -991,10 +1469,25 @@ public final class GameScreen extends HBox {
         showOverlay(result, replay, null);
     }
 
+    /**
+     * Creates a button in the standard popup style.
+     *
+     * @param title button caption
+     * @param action callback invoked on activation
+     * @return styled popup control
+     */
     private Button popupButton(String title, Runnable action) {
         return texturedButton(title, 185, 12, null, action);
     }
 
+    /**
+     * Disables the game controls, displays a panel and focuses the supplied button. Installs Escape
+     * handling only when an action is supplied.
+     *
+     * @param panel content covering the game view
+     * @param focus button to focus on display
+     * @param escapeAction operation to run on Escape, or {@code null} to leave Escape unhandled
+     */
     private void showOverlay(Node panel, Button focus, Runnable escapeAction) {
         setDisable(true);
         overlay.getChildren().setAll(panel);
@@ -1008,6 +1501,14 @@ public final class GameScreen extends HBox {
         focus.requestFocus();
     }
 
+    /**
+     * Creates a JavaFX label in the bundled pixel font.
+     *
+     * @param text label content
+     * @param size font size
+     * @param color text color
+     * @return styled label
+     */
     static Label pixelLabel(String text, double size, Color color) {
         Label label = new Label(text);
         label.setFont(Font.font(PIXEL_FONT, size));

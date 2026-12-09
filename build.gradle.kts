@@ -1,3 +1,6 @@
+import org.gradle.external.javadoc.JavadocMemberLevel
+import org.gradle.external.javadoc.StandardJavadocDocletOptions
+
 plugins {
     application
     id("org.openjfx.javafxplugin") version "0.1.0"
@@ -35,6 +38,18 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+tasks.javadoc {
+    (options as StandardJavadocDocletOptions).apply {
+        encoding = "UTF-8"
+        docEncoding = "UTF-8"
+        charSet = "UTF-8"
+        memberLevel = JavadocMemberLevel.PRIVATE
+        windowTitle = "Tower Defense JavaDoc"
+        docTitle = "Tower Defense JavaDoc"
+        noTimestamp()
+    }
 }
 
 tasks.processResources {
