@@ -1,1 +1,0 @@
-packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html","k":"18"},{"l":"application"},{"l":"controller"},{"l":"enemy"},{"l":"interfaces"},{"l":"logic"},{"l":"tower"},{"l":"ui"},{"l":"utils"}];updateSearchResults();
