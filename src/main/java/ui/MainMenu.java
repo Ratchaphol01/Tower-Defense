@@ -55,8 +55,7 @@ public final class MainMenu extends StackPane {
     /** Text color used by menu labels and buttons. */
     private static final Color CREAM = Color.web("#fff0ca");
     /** Family name of the bundled pixel font. */
-    private static final String PIXEL_FONT = Font.loadFont(
-            MainMenu.class.getResource("/assets/fonts/PressStart2P-Regular.ttf").toExternalForm(), 16).getFamily();
+    private static final String PIXEL_FONT = Font.loadFont(MainMenu.class.getResource("/assets/fonts/PressStart2P-Regular.ttf").toExternalForm(), 16).getFamily();
 
     /** Shared audio settings and playback manager. */
     private final SoundManager sound;
@@ -94,8 +93,11 @@ public final class MainMenu extends StackPane {
 
         Button newGame = createMenuButton("NEW GAME");
         newGame.setDefaultButton(true);
+        // | ตรงนี้จะมี codeอยู่ด้านล่างจะsetว่าถ้ามาคลิกจะมี effect
+        // V
         setButtonAction(newGame, startNewGame);
         Button howToPlay = createMenuButton("HOW TO PLAY");
+        //showInstructions code อยู่ข้างล่าง showSettings ด้วย
         setButtonAction(howToPlay, () -> showInstructions(howToPlay));
         Button settings = createMenuButton("SETTINGS");
         setButtonAction(settings, () -> showSettings(settings));

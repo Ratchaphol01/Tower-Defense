@@ -53,6 +53,10 @@ final class GameOverPopup extends StackPane {
         setPanel(this, result + "_panel.png", 560, body);
     }
 
+    //Label มีทั้งข้อความและ graphic ได้ ตรงนี้ setGraphic(...)
+    // เอา ImageView จาก AssetLoader มาใส่ แล้ว GRAPHIC_ONLY สั่งให้แสดงเฉพาะรูปแบนเนอร์
+    // ดังนั้นคำว่า VICTORY ที่เห็นบนจอจึงมาจากตัวรูป ส่วนค่า width กำหนดความกว้าง และส่งความสูงเป็น 0 เพื่อให้
+    // JavaFX คำนวณความสูงตามสัดส่วนภาพ
     /**
      * Creates an artwork banner with a text label for the title.
      *
@@ -68,6 +72,10 @@ final class GameOverPopup extends StackPane {
         return banner;
     }
 
+    //- new HBox(14, replay, menu) วางปุ่มเรียงกันโดยเว้นระยะ 14 พิกเซล ปุ่มทั้งสองถูกส่งเข้ามาจากโค้ดฝั่งเกม คลาสนี้เอาปุ่มมาจัดวาง
+    //- new VBox(24, title, stats, buttons) เรียงหัวข้อ สถิติ และแถวปุ่มจากบนลงล่าง โดยเว้นระยะ 24 พิกเซลระหว่างแต่ละส่วน
+    //- setPanel(this, ...) ส่ง popup ตัวที่กำลังสร้าง เข้าไป เพราะ this เป็น GameOverPopup และ GameOverPopup สืบทอดจาก
+    // StackPane จึงส่งให้พารามิเตอร์ StackPane panel ได้
     /**
      * Replaces the panel contents with an input-transparent background and centered body.
      *
@@ -84,6 +92,7 @@ final class GameOverPopup extends StackPane {
         panel.getChildren().setAll(artwork, body);
     }
 
+    //stat("REMAINING GOLD", 120, textColor)
     /**
      * Presents a result statistic as a centered label and value.
      *

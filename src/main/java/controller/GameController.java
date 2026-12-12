@@ -329,17 +329,21 @@ public final class GameController {
         if (!canPlay()) {
             return;
         }
-
+        //เมธอดใน controller วนเรียก enemy.move(deltaTime) ให้แต่ละตัวเปลี่ยนพิกัด
         moveEnemies(deltaTime);
+        //ถาม WaveManager ว่าถึงเวลาปล่อยศัตรูหรือยัง ถ้าได้ตัวใหม่ addEnemy(...) จะเพิ่มทั้งข้อมูลและรูปบนจอ
         Enemy spawnedEnemy = waveManager.update(deltaTime);
         if (spawnedEnemy != null) {
             addEnemy(spawnedEnemy);
         }
+
         gameScreen.updateProjectileImpacts(deltaTime);
+        //เมธอดใน controller เรียก projectile.update(deltaTime) ให้กระสุนเคลื่อนที่ ถ้าถึงปลายทางก็ลบออกและเล่นเสียงกระทบ
         updateProjectiles(deltaTime);
         gameScreen.updateAnimations(deltaTime);
         attackWithTowers(deltaTime);
         removeFinishedEnemies();
+        //เมธอดฝั่งหน้าจอเดินเฟรมของฮีโร่และเอฟเฟกต์ เช่น ท่าศัตรูตาย
         gameScreen.updateEnemies(enemies, deltaTime);
         gameScreen.updateProjectiles(projectiles);
         gameScreen.setBaseHp(baseHp);

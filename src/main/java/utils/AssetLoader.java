@@ -30,7 +30,7 @@ public final class AssetLoader {
      * @return the decoded image
      * @throws IllegalArgumentException if the resource is missing or cannot be decoded
      */
-    public static Image loadImage(String path) {
+    public static Image loadImage(String path) { //	รูปที่ต้องมี เช่น ภาพแผนที่
         return loadImage(path, true);
     }
 
@@ -42,7 +42,7 @@ public final class AssetLoader {
      * @return the decoded image, or {@code null} if the resource is absent
      * @throws IllegalArgumentException if a present resource cannot be decoded
      */
-    public static Image loadOptionalImage(String path) {
+    public static Image loadOptionalImage(String path) { // รูปที่เกมแสดงผลต่อได้แม้ไม่มี เช่น ของตกแต่ง
         return loadImage(path, false);
     }
 
@@ -86,6 +86,7 @@ public final class AssetLoader {
      *     be decoded
      */
     private static Image loadImage(String path, boolean required) {
+        //เช็ก cache ก่อน ถ้าเคยโหลด path นี้สำเร็จแล้ว ก็คืน Image ตัวเดิมทันที
         Image cached = IMAGES.get(path);
         if (cached != null) {
             return cached;
