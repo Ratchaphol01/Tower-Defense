@@ -15,6 +15,8 @@ class ProjectileTest {
     @Nested
     @DisplayName("Constructor, launch position, and zero-distance shots")
     class Construction {
+        // สร้าง ARROW จาก (12, 34) ไป (100, 150) แล้วอ่านค่าก่อนเรียก update()
+        // ลูกธนูต้องอยู่ที่จุดยิง มี progress เป็น 0 และยังบินไม่จบ
         @Test
         void constructorStartsProjectileAtLaunchPositionWithZeroProgress() {
             Projectile arrow = new Projectile(Type.ARROW, 12, 34, 100, 150);
@@ -26,6 +28,8 @@ class ProjectileTest {
             assertFalse(arrow.isFinished());
         }
 
+        // สร้าง EXPLOSIVE ที่ยิงจาก (25, 40) ไปจุดเดียวกัน แล้วเรียก update(0.175)
+        // ตำแหน่งต้องคงเดิม มุมเป็น 0 องศา และยังบินไม่จบ
         @Test
         void constructorAcceptsTheSameLaunchAndTargetCoordinates() {
             Projectile shot = new Projectile(Type.EXPLOSIVE, 25, 40, 25, 40);
@@ -41,6 +45,8 @@ class ProjectileTest {
     @Nested
     @DisplayName("Arrow, explosive, and magic trajectories")
     class Trajectory {
+        // ยิง ARROW จาก (10, 20) ผ่านไป 0.075 วินาทีต้องอยู่ครึ่งทางที่ (50, 60) มุม 45 องศา
+        // พอครบ 0.15 วินาทีต้องจบที่ (90, 100)
         @Test
         void arrowFollowsAStraightLineAndFinishesAfterPointOneFiveSeconds() {
             Projectile arrow = new Projectile(Type.ARROW, 10, 20, 90, 100);
@@ -58,6 +64,8 @@ class ProjectileTest {
             assertPosition(arrow, 90, 100);
         }
 
+        // ยิง EXPLOSIVE จาก (0, 80) ด้วยมุมติดลบ ผ่านไป 0.175 วินาทีต้องอยู่ที่ (100, 48) มุม 0 องศา
+        // พอครบ 0.35 วินาทีต้องตกที่ (200, 80) ด้วยมุมเป็นบวก
         @Test
         void explosiveTravelsOnAnArcAndFinishesAfterPointThreeFiveSeconds() {
             Projectile explosive = new Projectile(Type.EXPLOSIVE, 0, 80, 200, 80);
@@ -77,6 +85,8 @@ class ProjectileTest {
             assertTrue(explosive.getRotation() > 0);
         }
 
+        // ยิง EXPLOSIVE ระยะสั้นจาก (10, 50) ไป (50, 50)
+        // เรียก update(0.175) แล้วต้องอยู่ที่ (30, 40) หรือสูงขึ้นจากแนวยิง 10 หน่วย
         @Test
         void shortExplosiveShotUsesAnArcProportionalToDistance() {
             Projectile explosive = new Projectile(Type.EXPLOSIVE, 10, 50, 50, 50);
@@ -86,6 +96,8 @@ class ProjectileTest {
             assertPosition(explosive, 30, 40);
         }
 
+        // ยิง MAGIC ไปทางซ้ายจาก (80, 40) ผ่านไป 0.2 วินาทีต้องอยู่ที่ (50, 40) มุม 180 องศา
+        // พอครบ 0.4 วินาทีต้องจบที่ (20, 40)
         @Test
         void magicFollowsAStraightLineAndFinishesAfterPointFourSeconds() {
             Projectile magic = new Projectile(Type.MAGIC, 80, 40, 20, 40);
@@ -107,6 +119,8 @@ class ProjectileTest {
     @Nested
     @DisplayName("Impact, time-step boundaries, and dead targets")
     class Completion {
+        // ยิง EXPLOSIVE จาก (0, 0) แล้วเรียก update(100) สองครั้งให้เกินเวลาบิน
+        // กระสุนต้องบินจบที่ (80, 40) และ progress หยุดที่ 1
         @Test
         void largeTimeStepAndLaterUpdatesCannotOvershootTheDestination() {
             Projectile shot = new Projectile(Type.EXPLOSIVE, 0, 0, 80, 40);
@@ -119,6 +133,8 @@ class ProjectileTest {
             assertPosition(shot, 80, 40);
         }
 
+        // สร้าง ARROW แล้วเรียก update() ด้วยเวลา 0, -1, NaN และบวกอนันต์
+        // ลูกธนูต้องยังอยู่ที่จุดยิง (10, 20) และยังบินไม่จบ
         @Test
         void invalidElapsedTimeDoesNotMoveAProjectile() {
             Projectile shot = new Projectile(Type.ARROW, 10, 20, 100, 200);
@@ -132,14 +148,18 @@ class ProjectileTest {
             assertFalse(shot.isFinished());
         }
 
+        // ยิง ARROW ไปที่พิกัดของ NormalRobot แล้วทำให้ศัตรูตายตอนผ่านไป 0.075 วินาที
+        // หลังบินต่ออีก 0.075 วินาที ศัตรูต้องตายและลูกธนูต้องจบที่พิกัดเดิมของเป้า
         @Test
         void projectileReachesTheOriginalCoordinatesEvenIfEnemyDiesInFlight() {
             Enemy enemy = new NormalRobot(new GameMap());
+            // จำพิกัดตอนยิงไว้สำหรับตรวจปลายทางหลังศัตรูตาย
             double targetX = enemy.getX();
             double targetY = enemy.getY();
             Projectile arrow = new Projectile(Type.ARROW, 0, 0, targetX, targetY);
             arrow.update(0.075);
 
+            // ให้ศัตรูตายตอนลูกธนูบินได้ครึ่งทาง แล้วบินต่ออีกครึ่งที่เหลือ
             enemy.takeDamage(enemy.getHp());
             arrow.update(0.075);
 
@@ -149,6 +169,7 @@ class ProjectileTest {
         }
     }
 
+    // เทียบพิกัดกระสุนทั้งสองแกน โดยเผื่อความคลาดเคลื่อนของทศนิยมไว้ EPSILON
     private void assertPosition(Projectile projectile, double x, double y) {
         assertEquals(x, projectile.getCurrentX(), EPSILON);
         assertEquals(y, projectile.getCurrentY(), EPSILON);
